@@ -1,10 +1,10 @@
+'use client';
+
 import { supabase } from '@/lib/supabase';
-import { useEffect, useState } from 'react';
-import { redirect, useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function DashboardPage() {
-  const [loading, setLoading] = useState(true);
-  const [role, setRole] = useState<'sponsor' | 'security' | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -12,7 +12,7 @@ export default function DashboardPage() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) {
-          redirect('/login');
+          router.push('/login');
           return;
         }
 
@@ -23,29 +23,22 @@ export default function DashboardPage() {
           .single();
 
         if (error) throw error;
-        setRole(profile.role as 'sponsor' | 'security');
+
+        if (profile.role === 'sponsor') {
+          router.push('/requests/new');
+        } else if (profile.role === 'security') {
+          router.push('/requests');
+        } else {
+          router.push('/login');
+        }
       } catch (err) {
         console.error('Error fetching user role:', err);
-        redirect('/login');
-      } finally {
-        setLoading(false);
+        router.push('/login');
       }
     }
 
     checkRole();
   }, []);
 
-  if (loading) {
-    return <div className="flex min-h-[20vh] items-center justify-center">Loading...</div>;
-  }
-
-  // Redirect based on role
-  if (role === 'sponsor') {
-    redirect('/requests/new');
-  } else if (role === 'security') {
-    redirect('/requests');
-  }
-
-  // Fallback (should not reach here)
-  return <div>Redirecting...</div>;
+  return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
 }

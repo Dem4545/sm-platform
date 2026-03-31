@@ -1,3 +1,5 @@
+'use client';
+
 import { supabase } from '@/lib/supabase';
 import { useState } from 'react';
 import { redirect, useRouter } from 'next/navigation';
@@ -25,8 +27,30 @@ export default function LoginPage() {
       return;
     }
 
-    // Redirect based on role will be handled in dashboard layout or middleware
-    router.push('/dashboard');
+    const user = data.user;
+    if (!user) {
+      setError('Login failed. Please try again.');
+      setLoading(false);
+      return;
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+
+    if (profileError || !profile) {
+      setError('Could not load user profile.');
+      setLoading(false);
+      return;
+    }
+
+    if (profile.role === 'security') {
+      router.push('/requests');
+    } else {
+      router.push('/requests/new');
+    }
   }
 
   if (loading) return <div className="flex min-h-[20vh] items-center justify-center">Loading...</div>;
@@ -36,7 +60,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md space-y-8">
         <div>
           <h2 className="mt-6 text-center text-3xl font-bold text-gray-900">
-            Sign in to Camp Access
+            Sign in to SICIM Camp Access
           </h2>
           <p className="mt-2 text-center text-sm text-gray-600">
             Enter your credentials to continue
@@ -82,7 +106,7 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-sm text-gray-500">
-          Don't have an account? Contact your administrator.
+          Don't have an account? Contact SICIM Security Department.
         </p>
       </div>
     </div>

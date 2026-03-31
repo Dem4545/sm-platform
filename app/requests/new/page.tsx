@@ -1,8 +1,8 @@
 'use client';
 
 import { supabase } from '@/lib/supabase';
-import { useState } from 'react';
-import { redirect, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function NewRequestPage() {
   const [loading, setLoading] = useState(false);
@@ -21,31 +21,33 @@ export default function NewRequestPage() {
 
   const router = useRouter();
 
-  // Fetch sponsor info on mount
-  async function loadSponsorInfo() {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        redirect('/login');
-        return;
+  useEffect(() => {
+    async function loadSponsorInfo() {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          router.push('/login');
+          return;
+        }
+
+        const { data: profile, error } = await supabase
+          .from('users')
+          .select('full_name, contact')
+          .eq('id', user.id)
+          .single();
+
+        if (error) throw error;
+        setSponsorInfo(profile);
+      } catch (err) {
+        console.error('Error loading sponsor info:', err);
+        setError('Failed to load profile. Please try again.');
       }
-
-      const { data: profile, error } = await supabase
-        .from('users')
-        .select('full_name, contact')
-        .eq('id', user.id)
-        .single();
-
-      if (error) throw error;
-      setSponsorInfo(profile);
-    } catch (err) {
-      console.error('Error loading sponsor info:', err);
-      setError('Failed to load profile. Please try again.');
     }
-  }
 
-  // Handle form input change
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    loadSponsorInfo();
+  }, []);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type } = e.target;
     setFormData(prev => ({
       ...prev,
@@ -53,7 +55,6 @@ export default function NewRequestPage() {
     }));
   };
 
-  // Handle form submit
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -63,7 +64,7 @@ export default function NewRequestPage() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        redirect('/login');
+        router.push('/login');
         return;
       }
 
@@ -83,7 +84,6 @@ export default function NewRequestPage() {
       if (insertError) throw insertError;
 
       setSuccess(true);
-      // Reset form after successful submission
       setFormData({
         arrival_datetime: '',
         visitor_name: '',
@@ -101,25 +101,14 @@ export default function NewRequestPage() {
     }
   }
 
-  // Initial load
   if (!sponsorInfo) {
-    loadSponsorInfo();
-  }
-
-  if (loading && !sponsorInfo) {
-    return <div className="flex min-h-[20vh] items-center justify-center">Loading...</div>;
-  }
-
-  if (!sponsorInfo) {
-    return <div className="p-4">Loading sponsor info...</div>;
+    return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
   }
 
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-xl mx-auto">
-        <h1 className="mb-6 text-2xl font-bold text-gray-900">
-          New Visitor Request
-        </h1>
+        <h1 className="mb-6 text-2xl font-bold text-gray-900">New Visitor Request</h1>
 
         {success && (
           <div className="mb-4 p-4 bg-green-50 border-l-4 border-green-500 text-green-700">
@@ -224,35 +213,33 @@ export default function NewRequestPage() {
             />
           </div>
 
-          <div className="space-y-2">
-            <label htmlFor="sponsor_name" className="block text-sm font-medium text-gray-700 mb-1">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
               Sponsor Name (auto-filled)
             </label>
             <input
-              id="sponsor_name"
               type="text"
               value={sponsorInfo.full_name}
               readOnly
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 bg-gray-100"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
             />
           </div>
 
-          <div className="space-y-2">
-            <label htmlFor="sponsor_contact" className="block text-sm font-medium text-gray-700 mb-1">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
               Sponsor Contact (auto-filled)
             </label>
             <input
-              id="sponsor_contact"
               type="text"
               value={sponsorInfo.contact}
               readOnly
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 bg-gray-100"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
             />
           </div>
 
           <div>
             <label htmlFor="duration_days" className="block text-sm font-medium text-gray-700 mb-1">
-              Days (max 30)
+              Duration (days, max 30)
             </label>
             <input
               id="duration_days"
@@ -267,15 +254,13 @@ export default function NewRequestPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between">
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex w-full justify-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:opacity-50"
-            >
-              {loading ? 'Submitting...' : 'Submit Request'}
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex w-full justify-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+          >
+            {loading ? 'Submitting...' : 'Submit Request'}
+          </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-gray-500">
