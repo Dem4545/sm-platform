@@ -1,12 +1,13 @@
+'use client';
+
 import { supabase } from '@/lib/supabase';
 import { useEffect, useState } from 'react';
-import { redirect, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
 export default function RequestsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [requests, setRequests] = useState<Array<any>>([]);
-  const [role, setRole] = useState<'sponsor' | 'security' | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -14,11 +15,10 @@ export default function RequestsPage() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) {
-          redirect('/login');
+          router.push('/login');
           return;
         }
 
-        // Get user role
         const { data: profile, error: profileError } = await supabase
           .from('users')
           .select('role')
@@ -26,15 +26,14 @@ export default function RequestsPage() {
           .single();
 
         if (profileError) throw profileError;
-        setRole(profile.role as 'sponsor' | 'security');
 
-        // If sponsor, redirect to new request page (shouldn't happen due to middleware, but just in case)
         if (profile.role === 'sponsor') {
-          redirect('/requests/new');
+          router.push('/requests/new');
           return;
         }
 
-        // Load all requests for security personnel
+
+
         const { data: requestsData, error: requestsError } = await supabase
           .from('visitor_requests')
           .select(`
@@ -69,12 +68,11 @@ export default function RequestsPage() {
     loadData();
   }, []);
 
-  // Handle approve/reject actions
   async function handleAction(requestId: string, action: 'approve' | 'reject') {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        redirect('/login');
+        router.push('/login');
         return;
       }
 
@@ -89,10 +87,9 @@ export default function RequestsPage() {
 
       if (updateError) throw updateError;
 
-      // Refresh the requests list
-      setRequests(prev => prev.map(req => 
-        req.id === requestId 
-          ? {...req, status: action === 'approve' ? 'approved' : 'rejected', reviewed_by: user.id, reviewed_at: new Date().toISOString()}
+      setRequests(prev => prev.map(req =>
+        req.id === requestId
+          ? { ...req, status: action === 'approve' ? 'approved' : 'rejected', reviewed_by: user.id, reviewed_at: new Date().toISOString() }
           : req
       ));
     } catch (err) {
@@ -109,13 +106,11 @@ export default function RequestsPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
         <div className="w-full max-w-md space-y-4">
-          <h2 className="text-center text-xl font-bold text-gray-900">
-            Error Loading Requests
-          </h2>
+          <h2 className="text-center text-xl font-bold text-gray-900">Error Loading Requests</h2>
           <p className="text-center text-red-600">{error}</p>
           <button
             onClick={() => window.location.reload()}
-            className="w-full flex justify-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+            className="w-full flex justify-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500"
           >
             Retry
           </button>
@@ -128,17 +123,13 @@ export default function RequestsPage() {
     <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">
-            Visitor Requests
-          </h1>
-          <div className="space-x-3">
-            <button
-              onClick={() => router.push('/requests/new')}
-              className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
-            >
-              New Request
-            </button>
-          </div>
+          <h1 className="text-2xl font-bold text-gray-900">Visitor Requests</h1>
+          <button
+            onClick={() => router.push('/requests/new')}
+            className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500"
+          >
+            New Request
+          </button>
         </div>
 
         {requests.length === 0 && (
@@ -151,30 +142,14 @@ export default function RequestsPage() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Arrival Time
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Visitor
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Company
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Vehicle
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Sponsor
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Duration
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Arrival Time</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Visitor</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Company</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sponsor</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Duration</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
@@ -183,27 +158,23 @@ export default function RequestsPage() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {new Date(request.arrival_datetime).toLocaleString()}
                   </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{request.visitor_name}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{request.visitor_company}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {request.visitor_name}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {request.visitor_company}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {request.vehicle_model} ({request.vehicle_color})<br/>
+                    {request.vehicle_model} ({request.vehicle_color})<br />
                     <span className="text-xs text-gray-500">{request.vehicle_plate}</span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {request.users.full_name}<br/>
+                    {request.users.full_name}<br />
                     <span className="text-xs text-gray-500">{request.users.contact}</span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {request.duration_days} day{request.duration_days !== 1 ? 's' : ''}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                      ${request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 
-                        request.status === 'approved' ? 'bg-green-100 text-green-800' : 
+                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                      ${request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                        request.status === 'approved' ? 'bg-green-100 text-green-800' :
                         'bg-red-100 text-red-800'}`}>
                       {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
                     </span>
@@ -213,13 +184,13 @@ export default function RequestsPage() {
                       <>
                         <button
                           onClick={() => handleAction(request.id, 'approve')}
-                          className="mr-2 rounded-md bg-green-600 px-2 py-1 text-xs font-semibold text-white hover:bg-green-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+                          className="mr-2 rounded-md bg-green-600 px-2 py-1 text-xs font-semibold text-white hover:bg-green-500"
                         >
                           Approve
                         </button>
                         <button
                           onClick={() => handleAction(request.id, 'reject')}
-                          className="rounded-md bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
+                          className="rounded-md bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-500"
                         >
                           Reject
                         </button>
